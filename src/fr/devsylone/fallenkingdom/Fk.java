@@ -329,7 +329,7 @@ public class Fk extends JavaPlugin
 		if(getConfig().get("Charged_creepers") != null)
 			addError(Messages.CONSOLE_CHARGED_CREEPERS_NOT_USE.getMessage());
 
-		if(!Version.hasSpigotApi())
+		if(!Version.hasTextComponents())
 			addError("Le serveur n'est pas supporté par le plugin. Seuls les serveurs basés sur Spigot sont supportés.\nThe server is not supported by the plugin. Only Spigot based servers are supported.\nDer Server wird vom Plugin nicht unterstützt. Es werden nur Spigot-basierte Server unterstützt.");
 
 		if(Version.isTooOldApi())

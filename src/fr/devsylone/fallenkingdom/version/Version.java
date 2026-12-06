@@ -31,12 +31,8 @@ public class Version {
         }
     }
 
-    public static boolean hasSpigotApi() {
-        return classExists("org.spigotmc.SpigotConfig");
-    }
-
-    public static boolean hasPaperApi() {
-        return classExists("com.destroystokyo.paper.PaperConfig");
+    public static boolean hasTextComponents() {
+        return classExists("net.md_5.bungee.api.chat.TextComponent") || classExists("net.kyori.adventure.text.TextComponent");
     }
 
     public static boolean isTooOldApi() {
