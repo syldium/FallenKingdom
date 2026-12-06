@@ -9,9 +9,6 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import fr.devsylone.fallenkingdom.commands.abstraction.Argument;
 import fr.devsylone.fallenkingdom.commands.abstraction.IntegerArgument;
 
-import fr.devsylone.fallenkingdom.version.Version.VersionType;
-import org.bukkit.NamespacedKey;
-
 class ArgumentTypeBuilder
 {
     /**
@@ -24,25 +21,17 @@ class ArgumentTypeBuilder
         ArgumentType<?> argumentType;
         switch (arg.getName()) {
             case "block":
-                if (VersionType.V1_19.isHigherOrEqual()) {
-                    argumentType = MinecraftArgumentTypes.constructMinecraftArgumentType(
-                            NamespacedKey.minecraft("block_state"),
-                            new Class[]{CommandBuildContextSupplier.COMMAND_BUILD_CONTEXT},
-                            CommandBuildContextSupplier.create()
-                    );
-                } else {
-                    argumentType = MinecraftArgumentTypes.getByKey(NamespacedKey.minecraft("block_state"));
-                }
+                argumentType = MinecraftArgumentType.INSTANCE.blockState();
                 break;
             case "text":
                 argumentType = StringArgumentType.greedyString();
                 break;
             case "advancement":
-                argumentType = MinecraftArgumentTypes.getByKey(NamespacedKey.minecraft("resource_location"));
+                argumentType = MinecraftArgumentType.INSTANCE.resourceLocation();
                 break;
             case "entity":
             case "player":
-                argumentType = MinecraftArgumentTypes.constructMinecraftArgumentType(NamespacedKey.minecraft("entity"), new Class[]{boolean.class, boolean.class}, false, "player".equals(arg.getName()));
+                argumentType = MinecraftArgumentType.INSTANCE.entity(false, "player".equals(arg.getName()));
                 break;
             default:
                 argumentType = getArgumentType(arg);

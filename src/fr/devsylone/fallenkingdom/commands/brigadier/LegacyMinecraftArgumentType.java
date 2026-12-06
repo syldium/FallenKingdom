@@ -48,8 +48,7 @@ import java.util.Map;
 /**
  * A registry of the {@link ArgumentType}s provided by Minecraft.
  */
-public final class MinecraftArgumentTypes {
-    private MinecraftArgumentTypes() {}
+public final class LegacyMinecraftArgumentType implements MinecraftArgumentType {
 
     private static final ArgumentTypeRegistry ARGUMENT_TYPE_REGISTRY;
 
@@ -92,7 +91,7 @@ public final class MinecraftArgumentTypes {
      * @throws IllegalArgumentException if no such argument is registered
      */
     @SuppressWarnings("unchecked")
-    public static Class<? extends ArgumentType<?>> getClassByKey(NamespacedKey key) throws IllegalArgumentException {
+    private static Class<? extends ArgumentType<?>> getClassByKey(NamespacedKey key) throws IllegalArgumentException {
         try {
             Object entry = ARGUMENT_TYPE_REGISTRY.find(key);
             if (entry == null) {
@@ -118,7 +117,7 @@ public final class MinecraftArgumentTypes {
      * @return the returned argument
      * @throws IllegalArgumentException if no such argument is registered
      */
-    public static ArgumentType<?> getByKey(NamespacedKey key) throws IllegalArgumentException {
+    private static ArgumentType<?> getByKey(NamespacedKey key) throws IllegalArgumentException {
         try {
             final Constructor<? extends ArgumentType<?>> constructor = getClassByKey(key).getDeclaredConstructor();
             constructor.setAccessible(true);
@@ -135,14 +134,37 @@ public final class MinecraftArgumentTypes {
      * @param args
      * @return
      */
-    public static ArgumentType<?> constructMinecraftArgumentType(NamespacedKey key, Class<?>[] argTypes, Object... args) {
+    private static ArgumentType<?> constructMinecraftArgumentType(NamespacedKey key, Class<?>[] argTypes, Object... args) {
         try {
-            final Constructor<? extends ArgumentType<?>> constructor = MinecraftArgumentTypes.getClassByKey(key).getDeclaredConstructor(argTypes);
+            final Constructor<? extends ArgumentType<?>> constructor = getClassByKey(key).getDeclaredConstructor(argTypes);
             constructor.setAccessible(true);
             return constructor.newInstance(args);
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public ArgumentType<?> blockState() {
+        if (VersionType.V1_19.isHigherOrEqual()) {
+            return constructMinecraftArgumentType(
+                    NamespacedKey.minecraft("block_state"),
+                    new Class[]{CommandBuildContextSupplier.COMMAND_BUILD_CONTEXT},
+                    CommandBuildContextSupplier.create()
+            );
+        }
+        return getByKey(NamespacedKey.minecraft("block_state"));
+    }
+
+    @Override
+    public ArgumentType<?> resourceLocation() {
+        return getByKey(NamespacedKey.minecraft("resource_location"));
+    }
+
+    @Override
+    public ArgumentType<?> entity(boolean singleResult, boolean playersOnly) {
+        return constructMinecraftArgumentType(NamespacedKey.minecraft("entity"),
+                new Class[]{boolean.class, boolean.class}, singleResult, playersOnly);
     }
 
     private interface ArgumentTypeRegistry {
