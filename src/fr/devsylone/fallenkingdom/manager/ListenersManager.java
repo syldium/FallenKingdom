@@ -58,5 +58,7 @@ public class ListenersManager
 			pm.registerEvents(new AdvancementListener(), plugin);
 		if (Version.classExists("org.bukkit.event.entity.EntityPlaceEvent"))
 			pm.registerEvents(new BlockListener.EntityListener(), plugin);
+		else
+			pm.registerEvents(new BlockListener.LegacyEntityListener(), plugin);
 	}
 }

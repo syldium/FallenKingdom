@@ -22,15 +22,21 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Optional;
+import java.util.Set;
+
+import static fr.devsylone.fallenkingdom.utils.XBlock.materialSet;
 
 public class BlockListener implements Listener
 {
+	private static final int NEAR_BASE_RANGE = 6;
 
 	private final Fk plugin;
 
@@ -204,24 +210,54 @@ public class BlockListener implements Listener
 		}
 	}
 
+	private static boolean shouldDenyEntityPlacement(Player player, Material material, Location location) {
+		if (player.getGameMode() == GameMode.CREATIVE || !Fk.getInstance().getWorldManager().isWorldWithBase(player.getWorld())) {
+			return false;
+		}
+		final Team playerTeam = FkPI.getInstance().getTeamManager().getPlayerTeam(player);
+		final Optional<Base> base = FkPI.getInstance().getTeamManager().getBase(location, NEAR_BASE_RANGE);
+		if (!base.isPresent() || base.get().getTeam().equals(playerTeam)) {
+			return false;
+		}
+		return !FkPI.getInstance().getRulesManager().getRule(Rule.ALLOWED_BLOCKS).isAllowed(material);
+	}
+
 	public static class EntityListener implements Listener {
 		@EventHandler
 		public void onEntityPlace(EntityPlaceEvent event) {
 			final Player player = event.getPlayer();
-			if (player == null || player.getGameMode() == GameMode.CREATIVE || !Fk.getInstance().getWorldManager().isWorldWithBase(player.getWorld())) {
+			if (player == null) {
 				return;
 			}
 			final ItemStack placedItem = player.getInventory().getItem(event.getHand());
-			final Team playerTeam = FkPI.getInstance().getTeamManager().getPlayerTeam(player);
-			final Optional<Base> base = FkPI.getInstance().getTeamManager().getBase(event.getEntity().getLocation());
-			if (base.isPresent() && base.get().getTeam().equals(playerTeam)) {
+			if (shouldDenyEntityPlacement(player, placedItem.getType(), event.getEntity().getLocation())) {
+				ChatUtils.sendMessage(player, Messages.PLAYER_BLOCK_NOT_ALLOWED);
+				event.setCancelled(true);
+			}
+		}
+	}
+
+	public static class LegacyEntityListener implements Listener {
+		public static final Set<Material> PLACEABLE_ENTITY_ITEMS = materialSet(
+				"BOAT", "BOAT_ACACIA", "BOAT_BIRCH", "BOAT_DARK_OAK", "BOAT_JUNGLE", "BOAT_SPRUCE",
+				"MINECART", "POWERED_MINECART", "STORAGE_MINECART", "COMMAND_MINECART", "EXPLOSIVE_MINECART", "HOPPER_MINECART"
+		);
+
+		@EventHandler
+		public void onInteract(PlayerInteractEvent event) {
+			if (event.getAction() != Action.RIGHT_CLICK_BLOCK && event.getAction() != Action.RIGHT_CLICK_AIR) {
 				return;
 			}
-			if (FkPI.getInstance().getRulesManager().getRule(Rule.ALLOWED_BLOCKS).isAllowed(placedItem.getType())) {
+			if (!PLACEABLE_ENTITY_ITEMS.contains(event.getMaterial())) {
 				return;
 			}
-			ChatUtils.sendMessage(player, Messages.PLAYER_BLOCK_NOT_ALLOWED);
-			event.setCancelled(true);
+			final Player player = event.getPlayer();
+			final Block clickedBlock = event.getClickedBlock();
+			final Location target = clickedBlock != null ? clickedBlock.getLocation() : player.getLocation();
+			if (shouldDenyEntityPlacement(player, event.getMaterial(), target)) {
+				ChatUtils.sendMessage(player, Messages.PLAYER_BLOCK_NOT_ALLOWED);
+				event.setCancelled(true);
+			}
 		}
 	}
 }
