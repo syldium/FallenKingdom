@@ -626,3 +626,7 @@ Il est conseillé de réinitialiser les fichiers de langue.
       >> 2.24.9
 [+] Supporte les serveurs en 26.2
 [*] Corrige un avertissement dans la console sous Java 26 ("final field mutation")
+
+      >> 2.24.10
+[+] Supporte les serveurs en 26.3 et 26.4
+[+] Interdit le placement de wagonnets/bateaux/coussins proches d'une base ennemie
